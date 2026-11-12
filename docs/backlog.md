@@ -212,7 +212,7 @@ Chequea tres programas de TypeScript: el de Node (`tsconfig.json`), el del Worke
 
 ### Lo que pidió `infra`
 
-- [ ] **S14 — La imagen del emisor sin hallazgos Critical/High con arreglo.** *Depende de S10.*
+- [x] **S14 — La imagen del emisor sin hallazgos Critical/High con arreglo.** *Depende de S10.*
       *Test:* la imagen final corre `apk upgrade --no-cache` y borra npm, corepack y yarn (los
       módulos, sus binarios y `/opt/yarn-v*`), las dos cosas antes de `USER node`. Fuera de ese
       borrado, la final sigue sin nombrar `node_modules`.

@@ -1619,3 +1619,87 @@ GATE_EXIT=0
 ```
 
 **Sha:** `a6288c8`
+
+## S14 — La imagen del emisor sin hallazgos Critical/High con arreglo · 2026-11-12
+
+**Archivos:**
+- Código: `Dockerfile`, la imagen final corre `apk upgrade --no-cache` y borra npm, corepack y yarn
+  antes de `USER node`.
+- Tests: `tests/publicacion.test.ts`, un test nuevo, y el de la imagen final ajustado (abajo).
+- El ítem en `docs/backlog.md`, en el mismo commit (`aafc935`); el tilde y esta entrada, en el
+  siguiente.
+
+**Gate:** `npm run gate`.
+
+**El pedido.** Vino de una sesión de `infra`, el 2026-11-12, con el escaneo de las imágenes de la VPS
+(Grype v0.119.0). Lo Critical/High de `status-emisor:latest` era todo con arreglo y nada del emisor:
+`zlib@1.3.2-r1` de Alpine 3.24.4 (CVE-2026-4738, arreglado en `1.4-r0`), y `brace-expansion@5.0.9` y
+`undici@6.28.0` adentro de `/usr/local/lib/node_modules/npm`. El `node:24-alpine` de hoy trae lo
+mismo, así que reconstruir no alcanzaba.
+
+**Rojo**, el esperado, sin el código:
+
+```
+ FAIL  |node| tests/publicacion.test.ts > la publicación > la imagen final sube los paquetes de Alpine y no lleva npm, corepack ni yarn, antes de dejar root
+AssertionError: expected -1 to be greater than -1
+ ❯ tests/publicacion.test.ts:119:21
+    119|     expect(upgrade).toBeGreaterThan(-1);
+ Test Files  1 failed | 11 passed (12)
+      Tests  1 failed | 66 passed (67)
+```
+
+**Un test que cambió.** Con el `Dockerfile` nuevo falló el test de S10, porque fijaba que la final no
+nombrara `node_modules` y el borrado nombra `/usr/local/lib/node_modules/npm`:
+
+```
+AssertionError: expected 'node:24-alpine\nWORKDIR /app\n\n# Los…' not to contain 'node_modules'
+ ❯ tests/publicacion.test.ts:103:23
+```
+
+Lo que fijaba sigue igual: la aserción saca de la final sólo la instrucción del borrado (con las
+líneas continuadas unidas) y pide que el resto no nombre `node_modules`. El borrado lo fija el test
+nuevo, ruta por ruta. Con eso, la imagen no tiene ningún `node_modules` con algo adentro: el
+`find` de abajo encuentra sólo `/usr/local/lib/node_modules`, vacío.
+
+**Verde:**
+
+```
+GATE_EXIT=0
+ Test Files  12 passed (12)
+      Tests  67 passed (67)
+```
+
+**La imagen.** `docker build` (amd64; corre el gate adentro) y el emisor corriendo como en `infra`
+(`--user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges:true`, el healthcheck
+de `stacks/status/compose.yml`), contra un Prometheus y un Worker de mentira en la misma red de
+Docker (un script descartable, fuera del árbol):
+
+```
+health=healthy
+uid=1000(node) gid=1000(node) groups=1000(node)
+v24.22.3
+zlib-1.4-r0
+sin gestores
+/opt:
+/usr/local/lib/node_modules:
+/usr/local/lib/node_modules
+ok
+--- el mock
+GET /api/v1/query?query=infra_contenedor_sano
+POST /api/report Bearer token-de-prueba
+```
+
+**Grype v0.119.0**, sobre `docker save` de la imagen (con el `docker-compose.cve.yml` de `infra`):
+
+| Imagen | Critical | High | Medium | Low |
+|---|---|---|---|---|
+| antes (`9955a43`) | 1 (con arreglo) | 6 (con arreglo) | 15 | 1 |
+| después | 0 | 0 | 3 (sin arreglo) | 0 |
+
+**Notas:**
+- El CI construye con la cache de GitHub Actions (`cache-from: type=gha`): la capa del
+  `apk upgrade` se reutiliza mientras no cambie el digest de `node:24-alpine`, así que los arreglos
+  de Alpine posteriores entran cuando upstream republica el tag.
+- Nada pusheado: publicar es mover `main`, y eso lo decide el usuario.
+
+**Sha:** `aafc935`
