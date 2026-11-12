@@ -100,11 +100,38 @@ describe('la publicación', () => {
     // Sin certificados de CA, workerd no arranca y los tests del Worker no corren.
     expect(construccion).toMatch(/apt-get install[^\n]*\bca-certificates\b/);
     expect(final).toMatch(/^node:24-alpine\b/);
-    expect(final).not.toContain('node_modules');
+    // Lo único de la final que nombra node_modules es el borrado del npm de la imagen base (S14).
+    const sinElBorrado = final.replace(/\\\n\s*/g, ' ').replace(/^RUN rm -rf .*$/m, '');
+    expect(sinElBorrado).not.toContain('node_modules');
     expect(final).toMatch(/^USER node$/m);
     expect(final).toMatch(/^CMD \["node", "src\/emisor\/principal\.ts"\]$/m);
     // Sin esto, el `COPY . .` pisaría el node_modules de Linux con el de la máquina que construye.
     expect(leer('.dockerignore').split('\n')).toContain('node_modules');
+  });
+
+  it('la imagen final sube los paquetes de Alpine y no lleva npm, corepack ni yarn, antes de dejar root', () => {
+    // S14: lo Critical/High que Grype marcaba en la imagen publicada era el zlib de Alpine y lo que npm
+    // trae adentro. El emisor arranca con `node`: los gestores de paquetes sobran.
+    // Con las líneas continuadas (\ al final) unidas.
+    const final = (leer('Dockerfile').split(/^FROM /m).at(-1) ?? '').replace(/\\\n\s*/g, ' ');
+    const usuario = final.search(/^USER node$/m);
+    const upgrade = final.search(/^RUN apk upgrade --no-cache$/m);
+    const borrado = final.match(/^RUN rm -rf (.+)$/m);
+
+    expect(upgrade).toBeGreaterThan(-1);
+    expect(upgrade).toBeLessThan(usuario);
+    expect(borrado?.index ?? -1).toBeGreaterThan(-1);
+    expect(borrado?.index ?? -1).toBeLessThan(usuario);
+    expect(borrado?.[1]?.trim().split(/\s+/)).toEqual([
+      '/usr/local/lib/node_modules/npm',
+      '/usr/local/lib/node_modules/corepack',
+      '/usr/local/bin/npm',
+      '/usr/local/bin/npx',
+      '/usr/local/bin/corepack',
+      '/usr/local/bin/yarn',
+      '/usr/local/bin/yarnpkg',
+      '/opt/yarn-v*',
+    ]);
   });
 
   it('el Worker no se publica en workers.dev: tiene una sola puerta pública', () => {

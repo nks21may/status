@@ -210,6 +210,18 @@ Chequea tres programas de TypeScript: el de Node (`tsconfig.json`), el del Worke
       workerd local. Safari no reproduce un video sin 206, así que va con un ADR nuevo antes del
       test.
 
+### Lo que pidió `infra`
+
+- [ ] **S14 — La imagen del emisor sin hallazgos Critical/High con arreglo.** *Depende de S10.*
+      *Test:* la imagen final corre `apk upgrade --no-cache` y borra npm, corepack y yarn (los
+      módulos, sus binarios y `/opt/yarn-v*`), las dos cosas antes de `USER node`. Fuera de ese
+      borrado, la final sigue sin nombrar `node_modules`.
+      **Se espera rojo:** la imagen final no corre `apk upgrade`.
+      El pedido es de una sesión de `infra`, el 2026-11-12: Grype (v0.119.0) le daba a
+      `status-emisor:latest` 1 Critical y 6 High, todos con arreglo y ninguno del emisor: el zlib
+      1.3.2 de Alpine (arreglado en 1.4) y las copias de undici y brace-expansion del npm que trae
+      `node:24-alpine`, que el emisor no usa. Reconstruir no alcanzaba: la base de hoy trae lo mismo.
+
 ---
 
 ## Parkeados
