@@ -1,7 +1,7 @@
 # ADR-0019 — El loop de vista previa del hub es `public/vista.mp4`, y lo sirve el Worker para contestar `Range`
 
-- **Estado:** propuesto (a pedido de la sesión del hub, el 2026-11-03; falta la confirmación del
-  usuario)
+- **Estado:** aceptado (propuesto a pedido de la sesión del hub el 2026-11-03; confirmado por el
+  usuario el 2026-12-01)
 - **Fecha:** 2026-11-03
 - **Decide:** dónde vive el loop que el hub muestra en el recuadro del status, cómo se sirve en
   `/vista.mp4` y cómo se graba.

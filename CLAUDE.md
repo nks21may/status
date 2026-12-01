@@ -57,6 +57,9 @@ aunque los tests pasen.
    arriba) y la última sonda; un componente se identifica por su `stack`, y un minuto arriba es un
    2xx después de seguir las redirecciones. El esquema cambia sólo con una migración nueva, nunca
    editando una aplicada. [ADR-0009](docs/adr/0009-la-historia-es-una-fila-por-componente-y-por-dia-utc.md)
+10. **El loop del hub es `public/vista.mp4`**, con el formato del ADR-0010 del hub, que el gate
+    comprueba. Es lo único de `public/` que pasa primero por el Worker, para contestar `Range`.
+    [ADR-0019](docs/adr/0019-el-loop-del-hub-lo-sirve-el-worker-con-range.md)
 
 ## Convenciones
 
